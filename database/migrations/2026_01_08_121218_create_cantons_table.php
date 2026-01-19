@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('cantons', function (Blueprint $table) {
+            $table->id();
+            $table->string('canton_cantons');
+            $table->unsignedBigInteger('id_provincia_cantons');
+            $table->integer('numero_cantons');
+            $table->timestamps();
+
+            $table->foreign('id_provincia_cantons')->references('id')->on('provinces');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('cantons');
+    }
+};

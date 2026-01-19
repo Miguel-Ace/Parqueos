@@ -1,0 +1,82 @@
+import defaultTheme from 'tailwindcss/defaultTheme';
+import forms from '@tailwindcss/forms';
+
+/** @type {import('tailwindcss').Config} */
+export default {
+    content: [
+        './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
+        './storage/framework/views/*.php',
+        './resources/views/**/*.blade.php',
+    ],
+
+    safelist: [
+        'grid-cols-1',
+        'grid-cols-2',
+        'grid-cols-3',
+        'grid-cols-4',
+        'grid-cols-5',
+        'grid-cols-6',
+        'grid-cols-7',
+        'grid-cols-8',
+        'grid-cols-9',
+        'grid-cols-10',
+        'md:grid-cols-1',
+        'md:grid-cols-2',
+        'md:grid-cols-3',
+        'md:grid-cols-4',
+        'md:grid-cols-5',
+        'md:grid-cols-6',
+        'md:grid-cols-7',
+        'md:grid-cols-8',
+        'md:grid-cols-9',
+        'md:grid-cols-10',
+        'xl:grid-cols-1',
+        'xl:grid-cols-2',
+        'xl:grid-cols-3',
+        'xl:grid-cols-4',
+        'xl:grid-cols-5',
+        'xl:grid-cols-6',
+        'xl:grid-cols-7',
+        'xl:grid-cols-8',
+        'xl:grid-cols-9',
+        'xl:grid-cols-10',
+        'lg:grid-cols-1',
+        'lg:grid-cols-2',
+        'lg:grid-cols-3',
+        'lg:grid-cols-4',
+        'lg:grid-cols-5',
+        'lg:grid-cols-6',
+        'lg:grid-cols-7',
+        'lg:grid-cols-8',
+        'lg:grid-cols-9',
+        'lg:grid-cols-10',
+        'w-1/5',
+        'w-2/5',
+        'w-3/5',
+        'w-4/5',
+        'xl:w-1/5',
+        'xl:w-2/5',
+        'xl:w-3/5',
+        'xl:w-4/5',
+        'lg:w-1/5',
+        'lg:w-2/5',
+        'lg:w-3/5',
+        'lg:w-4/5',
+        'md:w-1/5',
+        'md:w-2/5',
+        'md:w-3/5',
+        'md:w-4/5',
+        'md:flex-row',
+        // Todas las que necesitas
+    ],
+
+    theme: {
+        extend: {
+            fontFamily: {
+                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+            },
+        },
+    },
+
+    plugins: [forms],
+};
