@@ -1,6 +1,8 @@
 <?php
 namespace App\Http\Controllers\Services;
 use App\Models\Authorization;
+use App\Models\Parking;
+use App\Models\reserve;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -53,5 +55,20 @@ class Service
     public function obtenerNombresTamaños($idSize){
         $tamaño = [1 => ['lugares_grandes_parkings','lugares_grandes_ocupados_parkings'], 2 => ['lugares_peques_parkings','lugares_peques_ocupados_parkings'], 3 => ['lugares_motos_parkings','lugares_motos_ocupados_parkings']];
         return $tamaño[$idSize];
+    }
+
+    public function cancelarReserva($id_reserva){
+        $reserva = reserve::find($id_reserva);
+        $reserva->activo_reserves = false;
+        $reserva->save();
+
+        $parqueo = Parking::find($reserva->id_parqueo_reserves);
+        $campoLugaresOcupados = $this->obtenerNombresTamaños($reserva->id_size_reserves)[1];
+        $lugaresOcupados = collect(explode(',', $parqueo->$campoLugaresOcupados))->filter(function ($item) use ($reserva) {
+            return $item != $reserva->espacio_reservado_reserves;
+        });
+
+        $parqueo->$campoLugaresOcupados = $lugaresOcupados->implode(',');
+        $parqueo->save();
     }
 }

@@ -139,7 +139,10 @@
                         <div class="flex flex-col gap-3 justify-center items-center flex-1">
                             <div class="flex flex-col gap-2 w-full xl:w-2/5">
                                 <label for="fecha">Día</label>
-                                <input wire:model='fecha' type="date" name="" id="fecha" class="text-slate-700 font-semibold text-lg rounded">
+                                <button wire:click='toggleCalendario' class="px-3 py-2 border rounded text-3xl bg-white text-slate-600 cursor-pointer flex justify-center items-center">
+                                    <i class="bi bi-plus-square-dotted"></i>
+                                </button>
+                                {{-- <input wire:model='fecha' type="date" name="" id="fecha" class="text-slate-700 font-semibold text-lg rounded"> --}}
                             </div>
 
                             <div class="flex flex-col gap-2 w-full xl:w-2/5">
@@ -299,4 +302,12 @@
             @endif
         </div>
     </div>
+
+    @if ($calendar)
+        @livewire('components.modal.calendar')
+    @endif
+
+    @if ($reservation_detail)
+        @livewire('components.modal.reservation-detail')
+    @endif
 </div>

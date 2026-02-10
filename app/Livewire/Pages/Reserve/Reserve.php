@@ -29,7 +29,7 @@ class Reserve extends Component
     public $iniciar_vehiculo = false;
     public $numero_vista = 0;
     // Campos para la fecha
-    public $fecha;
+    // public $fecha;
     // public $hora_ini;
     // public $hora_fin;
     public $id_horario = '';
@@ -41,16 +41,19 @@ class Reserve extends Component
     public $id_vehiculo;
     // Campo para el empleado
     public $id_empleado = '';
+    // Modal del calendario
+    public $calendar = false;
+    // Modal del calendario
+    public $reservation_detail = false;
 
     // ID para edición
     public $editingId = null;
 
-    // public function updatedFecha(){
-    //     if(now()->addDays(4) >= $this->fecha) return LivewireAlert::title('Las reservas se hacen con 5 dias de anticipación')->info()->show();
-    // }
-
     public function updatedIdEmpleado($e){
         $this->id_empleado = $e;
+        session()->forget('selected_days');
+        session()->forget('error_detail');
+        session()->forget('success_detail');
         $this->iniciarReserva();
     }
 
@@ -85,7 +88,6 @@ class Reserve extends Component
     }
 
     public function resetearCampos(){
-        $this->fecha = null;
         $this->id_horario = '';
         $this->id_sucursal = null;
         $this->id_parqueo = null;
@@ -151,7 +153,6 @@ class Reserve extends Component
 
     public function crearReserva(Service $service){
         $data = [
-            'fecha' => $this->fecha,
             'id_horario' => $this->id_horario,
             'id_sucursal' => $this->id_sucursal,
             'id_parqueo' => $this->id_parqueo,
@@ -162,80 +163,133 @@ class Reserve extends Component
             if(empty($item)) return LivewireAlert::title('Completar todos los campos')->error()->show();
         }
         
-        $reservaExistente = ModelsReserve::where('activo_reserves', true)
-        ->where('id_parqueo_reserves', $this->id_parqueo)
-        ->where('id_vehiculo_reserves', $this->id_vehiculo)
-        ->whereDate('fecha_hora_inicia_reserves', $this->fecha)
-        ->exists(); 
-        
-        if($reservaExistente) return LivewireAlert::title('Este vehículo ya tiene una reserva activa en este parqueo')->error()->show();
+        $selected_days = session('selected_days') ?? [];
 
-        if(now()->addDays(4) >= $this->fecha) return LivewireAlert::title('Las reservas se hacen con al menos 5 días de anticipación')->error()->show();
+        if (count($selected_days) == 0) return LivewireAlert::title('Selecciona una fecha del calendario')->error()->show();
 
-        $horario = Schedule::find($this->id_horario);
-        if (!$horario) return LivewireAlert::title('Horario no encontrado')->error()->show();
-        
-        $vehicle = Vehicle::find($this->id_vehiculo);
-        if (!$vehicle) return LivewireAlert::title('Vehículo no encontrado')->error()->show();
+        $error_detail = [];
+        $success_detail = [];
 
-        $reserva = new ModelsReserve;
-        $reserva->id_usuario_reserves = !empty($this->id_empleado) ? $this->id_empleado : Auth::id();
-        $reserva->id_sucursal_reserves = $this->id_sucursal;
-        $reserva->id_parqueo_reserves = $this->id_parqueo;
-        $reserva->id_vehiculo_reserves = $this->id_vehiculo;
-        $reserva->fecha_hora_inicia_reserves = "{$this->fecha} {$horario->horario_entrada_schedules}";
-        $reserva->fecha_hora_final_reserves = "{$this->fecha} {$horario->horario_salida_schedules}";
-        $reserva->id_size_reserves = $vehicle->id_size_vehicle;
+        foreach ($selected_days as $item) {
+            $nameMonth = nameMonth($item['numberMonth']);
+            $dateString = "{$item['day']} de {$nameMonth} de {$item['year']}";
 
-        $cantidadLugares = $service->obtenerNombresTamaños($vehicle->id_size_vehicle)[0] ?? null;
-        $lugaresOcupados = $service->obtenerNombresTamaños($vehicle->id_size_vehicle)[1] ?? null;
-
-        $parqueo = Parking::find($this->id_parqueo);
-
-        if (empty(explode(',',$parqueo->$lugaresOcupados ?? '')[0])) {
-            $reserva->espacio_reservado_reserves = 1;
-            $parqueo->$lugaresOcupados = '1';
-            $parqueo->save();
-        }else{
-            $totalOcupados = [];
-
-            for ($i=1; $i <= $parqueo->$cantidadLugares; $i++) { 
-                $totalOcupados[] = $i;
+            $reservaExistente = ModelsReserve::where('activo_reserves', true)
+            ->where('id_parqueo_reserves', $this->id_parqueo)
+            ->where('id_vehiculo_reserves', $this->id_vehiculo)
+            ->whereDate('fecha_hora_inicia_reserves', $item['date'])
+            ->exists(); 
+            
+            // if($reservaExistente) return LivewireAlert::title('Este vehículo ya tiene una reserva activa en este parqueo')->error()->show();
+            if($reservaExistente){
+                $error_detail[] = ['date' => $dateString, 'message' => 'Este vehículo ya tiene una reserva activa en este parqueo'];
+                continue;
+            }
+    
+            // if(now()->addDays(4) >= $item['date']) return LivewireAlert::title('Las reservas se hacen con al menos 5 días de anticipación')->error()->show();
+            if(now()->addDays(4) >= $item['date']) continue;
+    
+            $horario = Schedule::find($this->id_horario);
+            // if (!$horario) return LivewireAlert::title('Horario no encontrado')->error()->show();
+            if (!$horario){
+                $error_detail[] = ['date' => $dateString, 'message' => 'Horario no encontrado'];
+                continue;
             }
 
-            $espacio = valoresUnicosArray($totalOcupados, explode(',',$parqueo->$lugaresOcupados));
-
-            if (count($espacio) == 0) {
-                return LivewireAlert::title('No hay espacios disponibles en el parqueo seleccionado')->error()->show();
+            $vehicle = Vehicle::find($this->id_vehiculo);
+            // if (!$vehicle) return LivewireAlert::title('Vehículo no encontrado')->error()->show();
+            if (!$vehicle){
+                $error_detail[] = ['date' => $dateString, 'message' => 'Vehículo no encontrado'];
+                continue;
             }
+    
+            $reserva = new ModelsReserve;
+            $reserva->id_usuario_reserves = !empty($this->id_empleado) ? $this->id_empleado : Auth::id();
+            $reserva->id_sucursal_reserves = $this->id_sucursal;
+            $reserva->id_parqueo_reserves = $this->id_parqueo;
+            $reserva->id_vehiculo_reserves = $this->id_vehiculo;
+            $reserva->fecha_hora_inicia_reserves = "{$item['date']->format('Y-m-d')} {$horario->horario_entrada_schedules}";
+            $reserva->fecha_hora_final_reserves = "{$item['date']->format('Y-m-d')} {$horario->horario_salida_schedules}";
+            $reserva->id_size_reserves = $vehicle->id_size_vehicle;
+    
+            $cantidadLugares = $service->obtenerNombresTamaños($vehicle->id_size_vehicle)[0] ?? null;
+            $lugaresOcupados = $service->obtenerNombresTamaños($vehicle->id_size_vehicle)[1] ?? null;
+    
+            $parqueo = Parking::find($this->id_parqueo);
+    
+            if (empty(explode(',',$parqueo->$lugaresOcupados ?? '')[0])) {
+                $reserva->espacio_reservado_reserves = 1;
+                $parqueo->$lugaresOcupados = '1';
+                $parqueo->save();
+            }else{
+                $totalOcupados = [];
+    
+                for ($i=1; $i <= $parqueo->$cantidadLugares; $i++) { 
+                    $totalOcupados[] = $i;
+                }
+    
+                $espacio = valoresUnicosArray($totalOcupados, explode(',',$parqueo->$lugaresOcupados));
+    
+                if (count($espacio) == 0) {
+                    // return LivewireAlert::title('No hay espacios disponibles en el parqueo seleccionado')->error()->show();
+                    $error_detail[] = ['date' => $dateString, 'message' => 'No hay espacios disponibles en el parqueo seleccionado'];
+                    continue;
+                }
+    
+                $reserva->espacio_reservado_reserves = $espacio[0];
+    
+                $parqueo->$lugaresOcupados = $parqueo->$lugaresOcupados . ',' . $espacio[0];
+                $parqueo->save();
+            }
+    
+            $success_detail[] = ['date' => $dateString];
 
-            $reserva->espacio_reservado_reserves = $espacio[0];
-
-            $parqueo->$lugaresOcupados = $parqueo->$lugaresOcupados . ',' . $espacio[0];
-            $parqueo->save();
+            $reserva->save();
         }
 
-        $reserva->save();
+        if (count($error_detail) > 0) {
+            session()->put('error_detail', $error_detail);
+        }
 
-        LivewireAlert::title('Reservación Guardada')->success()->show();
+        if (count($success_detail) > 0) {
+            session()->put('success_detail', $success_detail);
+        }
+
+        if (count($error_detail) > 0 || count($success_detail) > 0) {
+            $this->toggleReservationDetail();
+        }
+        
+        // LivewireAlert::title('Reservación Guardada')->success()->show();
 
         $this->cerrarTodo();
     }
 
     public function cancelarReserva(Service $service, $id){
-        $reserva = ModelsReserve::find($id);
-        $reserva->activo_reserves = false;
-        $reserva->save();
+        // $reserva = ModelsReserve::find($id);
+        // $reserva->activo_reserves = false;
+        // $reserva->save();
 
-        $parqueo = Parking::find($reserva->id_parqueo_reserves);
-        $campoLugaresOcupados = $service->obtenerNombresTamaños($reserva->id_size_reserves)[1];
-        $lugaresOcupados = collect(explode(',', $parqueo->$campoLugaresOcupados))->filter(function ($item) use ($reserva) {
-            return $item != $reserva->espacio_reservado_reserves;
-        });
+        // $parqueo = Parking::find($reserva->id_parqueo_reserves);
+        // $campoLugaresOcupados = $service->obtenerNombresTamaños($reserva->id_size_reserves)[1];
+        // $lugaresOcupados = collect(explode(',', $parqueo->$campoLugaresOcupados))->filter(function ($item) use ($reserva) {
+        //     return $item != $reserva->espacio_reservado_reserves;
+        // });
 
-        $parqueo->$campoLugaresOcupados = $lugaresOcupados->implode(',');
-        $parqueo->save();
+        // $parqueo->$campoLugaresOcupados = $lugaresOcupados->implode(',');
+        // $parqueo->save();
 
+        $service->cancelarReserva($id);
+        
         LivewireAlert::title('Reservación Cancelada')->success()->show();
+    }
+
+    #[On('toggleCalendario')] 
+    public function toggleCalendario(){
+        $this->calendar = !$this->calendar;
+    }
+
+    #[On('toggleReservationDetail')] 
+    public function toggleReservationDetail(){
+        $this->reservation_detail = !$this->reservation_detail;
     }
 }

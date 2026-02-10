@@ -1,5 +1,7 @@
 <?php
 
+use Carbon\Carbon;
+
 if (!function_exists('lugaresParqueoDisponible')) {
     // Saca la cantidad de lugares disponible de parqueos.
     
@@ -17,5 +19,13 @@ if (!function_exists('valoresUnicosArray')) {
             array_diff($a, $b),
             array_diff($b, $a)
         ));
+    }
+}
+
+if (!function_exists('nameMonth')) {
+    
+    function nameMonth(int $numberMonth): string
+    {
+        return Carbon::create()->month((int) $numberMonth)->locale('es')->monthName;;
     }
 }
